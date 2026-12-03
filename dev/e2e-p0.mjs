@@ -160,7 +160,10 @@ async function main() {
   // G / J06：MCP 跨端与通道
   const toolsList = await mcp(base, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
   const toolNames = (toolsList?.result?.tools ?? []).map(item => item.name)
-  ok('G11 MCP 暴露 9 个工具', toolNames.length === 9, toolNames.join(','))
+  // 不写死数量：新增工具时不该改这条断言。断言「有工具」且「新入口在」。
+  ok('G11 MCP 暴露工具集（含会话上传）',
+    toolNames.length > 0 && toolNames.includes('team_space_upload_session'),
+    toolNames.join(','))
 
   const prodMcp = await mcpCall(base, 'team_space_list_skills', {})
   ok('J06 真实通道 MCP 看不到测试技能',

@@ -200,8 +200,13 @@ async function runCrossEnd(base) {
 
   const listRpc = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }).catch(() => null)
   const httpTools = (listRpc?.result?.tools ?? []).map(t => t.name)
-  ok(`HTTP MCP 列出 ${httpTools.length} 个工具`, httpTools.length === 9,
-    `实际 ${httpTools.length} 个`)
+  // 不写死工具数量：加一个工具就要改数字，是典型的脆弱断言。
+  // 断言「HTTP 暴露的 == 源码定义的」，并且包含上传会话这个新入口。
+  ok(`HTTP MCP 列出全部工具（${httpTools.length} 个）`,
+    httpTools.length === toolNames.length
+    && httpTools.every(name => toolNames.includes(name))
+    && httpTools.includes('team_space_upload_session'),
+    `源码定义 ${toolNames.length} 个，HTTP 返回 ${httpTools.length} 个`)
 
   const callRpc = await rpc({
     jsonrpc: '2.0', id: 3, method: 'tools/call',
@@ -810,6 +815,11 @@ async function runChannelIsolation(base) {
     /installCommand/.test(mcpSrc) && /shasum -a 256 -c -/.test(mcpSrc)
     && /rm -rf ~\/\.dsh\/skills/.test(mcpSrc))
 
+  // 其它 agent 也能上传会话，但必须遵守同一份规范：提要不是全文、只带最新文件路径
+  ok('MCP 支持其它 agent 上传会话（压缩 + 文件路径规范）',
+    /team_space_upload_session/.test(mcpSrc)
+    && /summary\.length > 100_000/.test(mcpSrc)
+    && /会话正文太长/.test(indexSrc))
   ok('MCP list_skills 标出每条技能有没有包',
     /hasPackage: Boolean\(packageFileOf\(item\)\)/.test(mcpSrc) && /fileCount: item\.fileCount/.test(mcpSrc))
 
