@@ -873,6 +873,10 @@ async function runChannelIsolation(base) {
   // DSH 0.2.x 的 HTTP 端口要浏览器会话 cookie，8080 网关转发永远 401。
   // 插件自己开一个只挂本插件路由的端口，网关转发到它。
   // 本机视角不能显示默认出口（USB 网卡 / 备份线路），要显示同事能加入的那条
+  // DHCP 地址 24h 一变，把动态地址当服务器地址，成员每换一次网段就得重新加入
+  ok('服务器地址优先选手动固定 IP 的网卡',
+    /function isManualAddress/.test(indexSrc)
+    && /const manual = lan\.find\(row => isManualAddress/.test(indexSrc))
   ok('本机视角显示团队可用地址（优先非默认出口、排除 VPN）',
     /function teamFacingAddress/.test(indexSrc)
     && /peerIp \|\| await teamFacingAddress\(\)/.test(indexSrc)
