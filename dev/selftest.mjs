@@ -816,6 +816,14 @@ async function runChannelIsolation(base) {
     && /rm -rf ~\/\.dsh\/skills/.test(mcpSrc))
 
   // 其它 agent 也能上传会话，但必须遵守同一份规范：提要不是全文、只带最新文件路径
+  // 数据服务：独立进程复用 apply()，不依赖 DSH
+  ok('独立数据服务（server/standalone.mjs）',
+    readFileSync(root + 'server/standalone.mjs', 'utf8').includes('apply(ctx)')
+    && /TEAM_SPACE_NO_LAN/.test(indexSrc)
+    && /TEAM_SPACE_DATA/.test(readFileSync(root + 'server/standalone.mjs', 'utf8')))
+  // 数据服务不读本机会话：/share 必须明确 410，而不是 500
+  ok('数据服务模式下 /share 返回 410',
+    /E\.GONE/.test(indexSrc) && /TEAM_SPACE_NO_LAN === '1'/.test(indexSrc))
   ok('MCP 支持其它 agent 上传会话（压缩 + 文件路径规范）',
     /team_space_upload_session/.test(mcpSrc)
     && /summary\.length > 100_000/.test(mcpSrc)
