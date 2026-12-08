@@ -15,7 +15,7 @@
  *   TEAM_SPACE_TOKEN  可选共享 token；设置后所有请求要带 x-team-space-token
  */
 import http from 'node:http'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { apply } from '../lib/index.js'
 
@@ -28,6 +28,9 @@ const argOf = (name, fallback) => {
 const port = Number(argOf('port', process.env.TEAM_SPACE_PORT ?? 8080))
 const dataDir = resolve(argOf('data', process.env.TEAM_SPACE_DATA ?? './data'))
 const token = String(process.env.TEAM_SPACE_TOKEN ?? '').trim()
+
+// 网页版前端（可读可写）：单文件，直接由数据服务托管
+const WEB_FILE = new URL('./web/index.html', import.meta.url)
 
 mkdirSync(resolve(dataDir, 'storages'), { recursive: true })
 // store / device.json / dist 都落在数据目录下
@@ -79,6 +82,17 @@ const json = (res, status, payload) => {
 
 const server = http.createServer(async (req, res) => {
   try {
+    const { pathname: earlyPath } = new URL(req.url ?? '/', 'http://local')
+    if (earlyPath === '/' || earlyPath === '/app') {
+      try {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+        res.end(readFileSync(WEB_FILE))
+      } catch {
+        res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
+        res.end('web/index.html 缺失')
+      }
+      return
+    }
     if (req.url === '/health') {
       json(res, 200, { ok: true, service: 'team-space', routes: routes.length, data: dataDir })
       return

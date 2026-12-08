@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14161b">
+<title>团队空间 · 网页版</title>
+<style>
+  :root{
+    --bg-0:#101216; --bg-1:#14161b; --bg-2:#1a1d24; --bg-3:#20242d;
+    --text-1:#EBF0F5; --text-2:#EBF0F5CC; --text-3:#EBF0F599; --text-4:#EBF0F54D;
+    --border:#EBF0F51A; --border-2:#EBF0F533;
+    --accent:#4C8DFF; --ok:#00C271; --warn:#FF9636; --danger:#E02C2C;
+    --r-lg:14px; --r-md:10px; --pill:999px;
+    --font: system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg-1);color:var(--text-1);font-family:var(--font);font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+  body{min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 20px 64px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  h1{margin:0;font-size:22px;font-weight:600}
+  .sub{color:var(--text-3);font-size:12.5px}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .grow{flex:1}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+  .tab{padding:6px 14px;border-radius:var(--pill);border:1px solid var(--border);background:var(--bg-2);color:var(--text-2);cursor:pointer;font-size:13px}
+  .tab[aria-selected="true"]{border-color:var(--accent);color:#fff;background:#4C8DFF22}
+  .tab .n{color:var(--text-4);margin-left:6px;font-size:12px}
+  .card{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:10px}
+  .card h3{margin:0 0 6px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:1px 8px;border-radius:var(--pill);border:1px solid var(--border-2);color:var(--text-3);font-weight:500}
+  .badge.ok{color:#7ee2b8;border-color:#00C27155;background:#00C27118}
+  .badge.warn{color:#ffc98a;border-color:#FF963655;background:#FF963618}
+  .badge.danger{color:#ff9b9b;border-color:#E02C2C55;background:#E02C2C18}
+  .meta{color:var(--text-3);font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+  .desc{margin:8px 0 0;color:var(--text-2);font-size:13px;white-space:pre-wrap;word-break:break-word}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border-2);background:var(--bg-3);color:var(--text-1);padding:5px 12px;font-size:12.5px}
+  button:hover{border-color:var(--text-4)}
+  button.primary{background:var(--accent);border-color:transparent;color:#fff}
+  button.primary:hover{filter:brightness(1.08)}
+  button.danger{color:#ff9b9b;border-color:#E02C2C55}
+  input,textarea,select{font:inherit;width:100%;background:var(--bg-3);border:1px solid var(--border-2);border-radius:8px;color:var(--text-1);padding:8px 10px;font-size:13px}
+  textarea{min-height:90px;resize:vertical}
+  label{display:block;font-size:12px;color:var(--text-3);margin:10px 0 4px}
+  .empty{color:var(--text-4);text-align:center;padding:40px 0;font-size:13px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--bg-3);border:1px solid var(--border-2);color:var(--text-1);padding:9px 18px;border-radius:var(--pill);font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:100}
+  .toast.show{opacity:1}
+  dialog{border:1px solid var(--border-2);border-radius:var(--r-lg);background:var(--bg-2);color:var(--text-1);padding:0;max-width:620px;width:calc(100% - 32px)}
+  dialog::backdrop{background:#0008}
+  .dlg-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+  .dlg-body{padding:16px 18px;max-height:70vh;overflow:auto}
+  .dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--border)}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:6px 12px;font-size:13px;margin:8px 0}
+  .kv dt{color:var(--text-4)}
+  .kv dd{margin:0;color:var(--text-2);word-break:break-word}
+  pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;background:var(--bg-0);border:1px solid var(--border);border-radius:8px;padding:12px;max-height:44vh;overflow:auto;margin:6px 0 0}
+  .err{color:#ff9b9b;font-size:12.5px;margin-top:8px;white-space:pre-wrap}
+  @media (max-width:600px){ .wrap{padding:14px 12px 48px} h1{font-size:19px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>团队空间 <span class="sub">网页版</span></h1>
+      <div class="sub" id="conn">连接中…</div>
+    </div>
+    <div class="row">
+      <input id="who" style="width:150px" placeholder="你的名字" title="写操作会带上这个名字">
+      <button id="refresh">刷新</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="list"></div>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-head"><b id="dlgTitle">详情</b><button id="dlgClose">✕</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+  <div class="dlg-foot" id="dlgFoot"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict'
+  var API = '/api/team-space'
+  var VERSION = '2.11.0'
+  var me = {
+    deviceId: localStorage.getItem('ts:device') || '',
+    name: localStorage.getItem('ts:name') || ''
+  }
+  if (!me.deviceId) {
+    me.deviceId = 'web-' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()))
+    localStorage.setItem('ts:device', me.deviceId)
+  }
+
+  var state = { tab: 'tasks', tables: {}, counts: {}, loading: false, error: '' }
+  var TAB_DEFS = [
+    { id: 'tasks', label: '会话' },
+    { id: 'handoffs', label: '委托' },
+    { id: 'skills', label: '技能' },
+    { id: 'plugins', label: '插件' },
+    { id: 'repos', label: '链接' },
+    { id: 'todos', label: 'Todo' }
+  ]
+
+  function qs(sel) { return document.querySelector(sel) }
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag)
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') node.textContent = attrs[k]
+      else if (k === 'html') node.innerHTML = attrs[k]
+      else if (k === 'class') node.className = attrs[k]
+      else if (k.indexOf('on') === 0) node.addEventListener(k.slice(2), attrs[k])
+      else node.setAttribute(k, attrs[k])
+    })
+    ;(children || []).forEach(function (c) { if (c) node.appendChild(c) })
+    return node
+  }
+  function toast(msg) {
+    var t = qs('#toast'); t.textContent = msg; t.classList.add('show')
+    clearTimeout(t._timer); t._timer = setTimeout(function () { t.classList.remove('show') }, 1800)
+  }
+  function who() {
+    var v = (qs('#who').value || '').trim()
+    if (v) { me.name = v; localStorage.setItem('ts:name', v) }
+    return me.name || '网页用户'
+  }
+  function headers() {
+    return {
+      'content-type': 'application/json',
+      'x-team-space-version': VERSION
+    }
+  }
+  function api(path, init) {
+    return fetch(API + path, init).then(function (resp) {
+      return resp.json().catch(function () { return null }).then(function (data) {
+        if (!resp.ok || (data && data.ok === false)) {
+          var err = new Error((data && data.error) || ('HTTP ' + resp.status))
+          err.code = data && data.code
+          throw err
+        }
+        return data
+      })
+    })
+  }
+  function post(path, body) {
+    return api(path, { method: 'POST', headers: headers(), body: JSON.stringify(body) })
+  }
+  function rel(ts) {
+    if (!ts) return ''
+    var diff = Date.now() - ts
+    if (diff < 60000) return '刚刚'
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前'
+    if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前'
+    return new Date(ts).toLocaleDateString()
+  }
+  function badge(text, kind) { return el('span', { class: 'badge' + (kind ? ' ' + kind : ''), text: text }) }
+
+  function load() {
+    state.loading = true
+    render()
+    api('/list', { headers: headers() }).then(function (data) {
+      state.tables = data.tables || {}
+      state.counts = data.counts || {}
+      state.error = ''
+      qs('#conn').textContent = '已连接 · ' + Object.keys(state.tables).length + ' 张表'
+    }).catch(function (e) {
+      state.error = e.message
+      qs('#conn').textContent = '连接失败：' + e.message
+    }).then(function () {
+      state.loading = false
+      render()
+    })
+  }
+
+  function rowOf(item) {
+    var card = el('div', { class: 'card' })
+    var title = el('h3', {}, [el('span', { text: item.title || item.name || '(未命名)' })])
+    if (state.tab === 'handoffs' && item.status) {
+      title.appendChild(badge(item.status, item.status === 'done' ? 'ok' : item.status === 'doing' ? 'warn' : ''))
+    }
+    if (state.tab === 'skills' && item.fileCount) title.appendChild(badge(item.fileCount + ' 个文件', 'ok'))
+    if (state.tab === 'repos' && item.type) title.appendChild(badge(item.type))
+    card.appendChild(title)
+
+    var meta = el('div', { class: 'meta' }, [
+      el('span', { text: rel(item.updatedAt || item.createdAt) }),
+      item.author && item.author.name ? el('span', { text: 'by ' + item.author.name }) : null,
+      item.target ? el('span', { text: '→ ' + (item.target || '任何人') }) : null
+    ])
+    card.appendChild(meta)
+
+    var desc = item.description || item.preview || (item.url || '')
+    if (desc) card.appendChild(el('p', { class: 'desc', text: desc }))
+
+    var acts = el('div', { class: 'actions' })
+    acts.appendChild(el('button', { text: '详情', onclick: function () { openDetail(item) } }))
+
+    if (state.tab === 'repos') {
+      acts.appendChild(el('button', { text: '编辑', onclick: function () { openRepoForm(item) } }))
+      acts.appendChild(el('button', { class: 'danger', text: '删除', onclick: function () { removeEntry('repos', item) } }))
+    }
+    if (state.tab === 'todos') {
+      acts.appendChild(el('button', { text: item.status === 'done' ? '重开' : '完成', onclick: function () {
+        post('/entry/upsert', { table: 'todos', entry: { id: item.id, title: item.title, owner: item.owner || '', status: item.status === 'done' ? 'open' : 'done', note: item.note || '' } })
+          .then(function () { toast('已更新'); load() }).catch(function (e) { toast('失败：' + e.message) })
+      } }))
+    }
+    if (state.tab === 'handoffs') {
+      if (item.status === 'open') acts.appendChild(el('button', { class: 'primary', text: '认领', onclick: function () {
+        post('/handoff/claim', { id: item.id, by: who() }).then(function () { toast('已认领'); load() }).catch(function (e) { toast('失败：' + e.message) })
+      } }))
+      if (item.status === 'doing') acts.appendChild(el('button', { class: 'primary', text: '交回结果', onclick: function () {
+        openCompleteForm(item)
+      } }))
+    }
+    card.appendChild(acts)
+    return card
+  }
+
+  function render() {
+    var tabs = qs('#tabs'); tabs.textContent = ''
+    TAB_DEFS.forEach(function (def) {
+      var b = el('button', {
+        class: 'tab', role: 'tab',
+        'aria-selected': String(state.tab === def.id),
+        onclick: function () { state.tab = def.id; render() }
+      }, [el('span', { text: def.label }), el('span', { class: 'n', text: String((state.counts && state.counts[def.id]) || 0) })])
+      tabs.appendChild(b)
+    })
+
+    var list = qs('#list'); list.textContent = ''
+    if (state.loading) { list.appendChild(el('div', { class: 'empty', text: '加载中…' })); return }
+    if (state.error) { list.appendChild(el('div', { class: 'empty', text: '连接失败：' + state.error })); return }
+
+    // 操作区
+    var actions = el('div', { class: 'row', style: 'margin-bottom:12px' })
+    if (state.tab === 'repos') actions.appendChild(el('button', { class: 'primary', text: '+ 新增链接', onclick: function () { openRepoForm(null) } }))
+    if (state.tab === 'todos') actions.appendChild(el('button', { class: 'primary', text: '+ 新增 Todo', onclick: function () { openTodoForm() } }))
+    if (state.tab === 'handoffs') actions.appendChild(el('button', { class: 'primary', text: '+ 发起委托', onclick: function () { openHandoffForm() } }))
+    if (state.tab === 'tasks') actions.appendChild(el('button', { class: 'primary', text: '+ 上传会话提要', onclick: function () { openSessionForm() } }))
+    if (actions.children.length) list.appendChild(actions)
+
+    var rows = (state.tables[state.tab] || []).slice()
+    if (state.tab === 'repos') {
+      var order = { doc: 0, wiki: 1, board: 2, other: 3, git: 4 }
+      rows.sort(function (a, b) { return (order[a.type] || 3) - (order[b.type] || 3) })
+    }
+    if (!rows.length) { list.appendChild(el('div', { class: 'empty', text: '这里还没有内容' })); return }
+    rows.forEach(function (item) { list.appendChild(rowOf(item)) })
+  }
+
+  // ---------- 弹窗 ----------
+  var dlg = qs('#dlg')
+  function openDialog(title, bodyNodes, footNodes) {
+    qs('#dlgTitle').textContent = title
+    var body = qs('#dlgBody'); body.textContent = ''
+    bodyNodes.forEach(function (n) { body.appendChild(n) })
+    var foot = qs('#dlgFoot'); foot.textContent = ''
+    footNodes.forEach(function (n) { foot.appendChild(n) })
+    if (!dlg.open) dlg.showModal()
+  }
+  qs('#dlgClose').onclick = function () { dlg.close() }
+
+  function openDetail(item) {
+    var table = state.tab
+    api('/detail?table=' + encodeURIComponent(table) + '&id=' + encodeURIComponent(item.id), { headers: headers() })
+      .then(function (data) {
+        var entry = data.entry || {}
+        var nodes = [
+          el('dl', { class: 'kv' }, [
+            el('dt', { text: '标题' }), el('dd', { text: entry.title || entry.name || '' }),
+            el('dt', { text: 'ID' }), el('dd', { class: 'mono', text: entry.id || '' }),
+            el('dt', { text: '更新' }), el('dd', { text: rel(entry.updatedAt || entry.createdAt) })
+          ])
+        ]
+        var text = entry.text || entry.content || entry.brief || entry.result || ''
+        if (text) nodes.push(el('pre', { text: text }))
+        if (entry.files && entry.files.length) nodes.push(el('pre', { text: '文件：\n' + entry.files.join('\n') }))
+        openDialog('详情', nodes, [el('button', { text: '关闭', onclick: function () { dlg.close() } })])
+      }).catch(function (e) { toast('读取失败：' + e.message) })
+  }
+
+  function field(labelText, inputEl) {
+    return el('div', {}, [el('label', { text: labelText }), inputEl])
+  }
+
+  function openRepoForm(item) {
+    var name = el('input', { value: (item && item.name) || '', placeholder: '例如：生图工作台' })
+    var url = el('input', { value: (item && item.url) || '', placeholder: 'https://…' })
+    var type = el('select')
+    ;[['git', 'Git'], ['doc', '文档'], ['wiki', 'Wiki'], ['board', '看板'], ['other', '其他']].forEach(function (pair) {
+      type.appendChild(el('option', { value: pair[0], text: pair[1] }))
+    })
+    if (item) type.value = item.type || 'git'
+    var description = el('textarea', { placeholder: '一句话说明' })
+    if (item) description.value = item.description || ''
+    var dev = el('input', { value: (item && item.previewDevUrl) || '', placeholder: 'https://…/dev/index.html' })
+    var prod = el('input', { value: (item && item.previewProdUrl) || '', placeholder: 'https://…/index.html' })
+
+    openDialog(item ? '编辑链接' : '新增链接', [
+      field('名称', name), field('链接', url), field('类型', type), field('描述', description),
+      field('产物预览（测试/开发）', dev), field('产物预览（正式）', prod)
+    ], [
+      el('button', { text: '取消', onclick: function () { dlg.close() } }),
+      el('button', { class: 'primary', text: '保存', onclick: function () {
+        var entry = {
+          name: name.value.trim(), url: url.value.trim(), type: type.value,
+          description: description.value.trim(),
+          previewDevUrl: dev.value.trim(), previewProdUrl: prod.value.trim()
+        }
+        if (item) entry.id = item.id
+        if (!entry.name || !entry.url) { toast('名称和链接必填'); return }
+        post('/entry/upsert', { table: 'repos', entry: entry })
+          .then(function () { dlg.close(); toast('已保存'); load() })
+          .catch(function (e) { toast('保存失败：' + e.message) })
+      } })
+    ])
+  }
+
+  function openTodoForm() {
+    var title = el('input', { placeholder: '要做的事' })
+    var owner = el('input', { value: '', placeholder: '负责人（可选）' })
+    var note = el('textarea', { placeholder: '备注（可选）' })
+    openDialog('新增 Todo', [field('标题', title), field('负责人', owner), field('备注', note)], [
+      el('button', { text: '取消', onclick: function () { dlg.close() } }),
+      el('button', { class: 'primary', text: '保存', onclick: function () {
+        if (!title.value.trim()) { toast('标题必填'); return }
+        post('/entry/upsert', { table: 'todos', entry: { title: title.value.trim(), owner: owner.value.trim(), status: 'open', note: note.value.trim() } })
+          .then(function () { dlg.close(); toast('已保存'); load() })
+          .catch(function (e) { toast('保存失败：' + e.message) })
+      } })
+    ])
+  }
+
+  function openHandoffForm() {
+    var title = el('input', { placeholder: '一句话标题' })
+    var brief = el('textarea', { placeholder: '要做什么、怎么复现、期望结果' })
+    var target = el('input', { value: '', placeholder: '指定队友（留空 = 任何人）' })
+    openDialog('发起委托', [field('标题', title), field('说明', brief), field('指定给', target)], [
+      el('button', { text: '取消', onclick: function () { dlg.close() } }),
+      el('button', { class: 'primary', text: '发起', onclick: function () {
+        if (!title.value.trim() || !brief.value.trim()) { toast('标题和说明必填'); return }
+        post('/handoff/create', { title: title.value.trim(), brief: brief.value.trim(), target: target.value.trim(), owner: who() })
+          .then(function () { dlg.close(); toast('已发起'); load() })
+          .catch(function (e) { toast('失败：' + e.message) })
+      } })
+    ])
+  }
+
+  function openCompleteForm(item) {
+    var result = el('textarea', { placeholder: '做了什么、结论、对方需要注意的' })
+    openDialog('交回结果', [field('结果', result)], [
+      el('button', { text: '取消', onclick: function () { dlg.close() } }),
+      el('button', { class: 'primary', text: '交回', onclick: function () {
+        if (!result.value.trim()) { toast('结果不能为空'); return }
+        post('/handoff/complete', { id: item.id, result: result.value.trim() })
+          .then(function () { dlg.close(); toast('已交回'); load() })
+          .catch(function (e) { toast('失败：' + e.message) })
+      } })
+    ])
+  }
+
+  function openSessionForm() {
+    var title = el('input', { placeholder: '会话标题（项目 + 主题）' })
+    var summary = el('textarea', { placeholder: '# 目标\n…\n\n## 关键结论\n- …\n\n## 产出文件\n- /path/to/file' })
+    var files = el('textarea', { placeholder: '一行一个绝对路径（可选）' })
+    openDialog('上传会话提要', [
+      field('标题', title),
+      field('提要（目标 / 结论 / 产出文件 / 未完成）', summary),
+      field('产出文件路径（一行一个）', files)
+    ], [
+      el('button', { text: '取消', onclick: function () { dlg.close() } }),
+      el('button', { class: 'primary', text: '上传', onclick: function () {
+        if (!title.value.trim() || !summary.value.trim()) { toast('标题和提要必填'); return }
+        var list = files.value.split('\n').map(function (s) { return s.trim() }).filter(Boolean).slice(0, 20)
+        post('/share/submit', {
+          sessionId: 'web-' + Date.now() + '-' + Math.random().toString(16).slice(2, 8),
+          title: title.value.trim(),
+          text: summary.value.trim(),
+          files: list,
+          messageCount: 0
+        }).then(function () { dlg.close(); toast('已上传'); load() })
+          .catch(function (e) { toast('失败：' + e.message) })
+      } })
+    ])
+  }
+
+  function removeEntry(table, item) {
+    if (!confirm('删除「' + (item.title || item.name || '这条') + '」？')) return
+    post('/entry/remove', { table: table, id: item.id })
+      .then(function () { toast('已删除'); load() })
+      .catch(function (e) { toast('删除失败：' + e.message) })
+  }
+
+  qs('#who').value = me.name
+  qs('#who').addEventListener('change', who)
+  qs('#refresh').addEventListener('click', load)
+  load()
+})()
+</script>
+</body>
+</html>
