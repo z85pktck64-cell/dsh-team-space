@@ -78,9 +78,18 @@ try {
   process.exit(1)
 }
 
+const CORS_HEADERS = {
+  'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
+  'access-control-allow-headers': 'content-type, x-team-space-version, x-team-space-channel, x-team-space-token, authorization',
+  'access-control-max-age': '600',
+}
+
+/** 统一回 JSON：必须带 CORS 头，否则浏览器跨源读不到 401 这种错误响应。 */
 const json = (res, status, payload) => {
   res.statusCode = status
   res.setHeader('content-type', 'application/json; charset=utf-8')
+  res.setHeader('access-control-allow-origin', '*')
+  for (const [key, value] of Object.entries(CORS_HEADERS)) res.setHeader(key, value)
   res.end(JSON.stringify(payload))
 }
 
@@ -169,6 +178,9 @@ async function handleAuth(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   try {
     const { pathname: earlyPath } = new URL(req.url ?? '/', 'http://local')
+    // 跨源响应统一带 CORS：认证中间件、404、静态文件都可能在路由层之外直接返回
+    res.setHeader('access-control-allow-origin', '*')
+    for (const [key, value] of Object.entries(CORS_HEADERS)) res.setHeader(key, value)
     // 身份：登录/令牌/成员管理走独立分支；其余非公开路径校验令牌
     if (earlyPath.startsWith('/api/team-space/auth/')) {
       // 登录接口同样会被浏览器跨源预检：不处理 OPTIONS 会返回 404，
