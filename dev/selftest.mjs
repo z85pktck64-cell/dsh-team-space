@@ -824,6 +824,18 @@ async function runChannelIsolation(base) {
   // 数据服务不读本机会话：/share 必须明确 410，而不是 500
   ok('数据服务模式下 /share 返回 410',
     /E\.GONE/.test(indexSrc) && /TEAM_SPACE_NO_LAN === '1'/.test(indexSrc))
+  // 非 DSH 成员通过 MCP 之前看不到链接/插件/Todo，补齐三类
+  ok('MCP 暴露链接/插件/Todo 工具（含读写）',
+    /team_space_list_repos/.test(mcpSrc)
+    && /team_space_share_repo/.test(mcpSrc)
+    && /team_space_list_plugins/.test(mcpSrc)
+    && /team_space_share_plugin/.test(mcpSrc)
+    && /team_space_list_todos/.test(mcpSrc)
+    && /team_space_add_todo/.test(mcpSrc))
+  // 工具集版本：客户端可据此判断是否需要重新拉取 tools/list
+  ok('MCP 工具集带版本元信息',
+    /TOOLSET_VERSION = '1\.1\.0'/.test(mcpSrc)
+    && /toolsetVersion: TOOLSET_VERSION/.test(mcpSrc))
   ok('MCP 支持其它 agent 上传会话（压缩 + 文件路径规范）',
     /team_space_upload_session/.test(mcpSrc)
     && /summary\.length > 100_000/.test(mcpSrc)

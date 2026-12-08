@@ -33,6 +33,8 @@ const handlers = createHandlers({
   user: process.env.TEAM_SPACE_USER || 'MCP 客户端',
   // 实测用：TEAM_SPACE_CHANNEL=test 让写入进测试通道，不污染真实数据、不发企微通知
   channel: String(process.env.TEAM_SPACE_CHANNEL ?? '').trim().toLowerCase() === 'test' ? 'test' : 'prod',
+  // 版本管理：initialize / tools/list 会带上（默认 dev，发版时可传 TEAM_SPACE_VERSION）
+  version: process.env.TEAM_SPACE_VERSION || 'dev',
 })
 
 function send(payload) {
