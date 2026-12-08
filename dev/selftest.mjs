@@ -892,9 +892,9 @@ async function runChannelIsolation(base) {
     && /packageSha256: item\.packageSha256/.test(clientSrc))
   // 「加入团队空间」曾经 .catch(() => null) 吞掉失败：地址写错也照样保存配置并 reload，
   // 用户只看到「点了没反应」。必须先探测通再保存，失败要有明确错误。
-  ok('加入失败必须报错，不能静默吞掉再保存',
-    /joinResponse/.test(clientSrc) && /连不上 \$\{url\}/.test(clientSrc)
-    && /setTimeout\(\(\) => controller\.abort\(\), 8000\)/.test(clientSrc))
+  ok('加入流程先存地址再同源加入，失败必须报错',
+    /self-config/.test(clientSrc) && /\/join`/.test(clientSrc)
+    && /加入失败（HTTP/.test(clientSrc) && /surfaceError\(failure, setError\)/.test(clientSrc))
   // 没有超时的 fetch 在主服务器不可达时会一直等（不是立刻失败），
   // 表现就是界面永远转圈。所有请求必须走带 AbortController 的封装。
   ok('所有请求都有超时（否则不可达会一直 loading）',
@@ -958,7 +958,7 @@ async function runChannelIsolation(base) {
     && /label: '复制安装命令'/.test(clientSrc)
     && /复制全文（仅正文）/.test(clientSrc))
   // 安装到 Codex 同样不能只写 SKILL.md：多文件技能在 Codex 里会变成空壳
-  const codexRoute = indexSrc.slice(indexSrc.indexOf('export-codex-skill'))
+  const codexRoute = indexSrc.slice(indexSrc.indexOf('${ROUTE}/export-codex-skill'))
   ok('安装到 Codex 走整包（不再只写 SKILL.md）',
     /safeExtractTgz/.test(codexRoute.slice(0, 4000)) && /via: 'package'/.test(codexRoute.slice(0, 4000)))
   // 门户页给别人看的指令必须指向 installCommand，不能教人只复制正文
