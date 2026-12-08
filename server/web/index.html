@@ -41,6 +41,24 @@
 .login-box button:hover{filter:brightness(1.08)}
 .login-err{min-height:18px;margin-top:10px;color:#ff9b9b;font-size:12.5px}
 
+
+.admin-fab{position:fixed;right:18px;bottom:18px;z-index:60;padding:9px 16px;border-radius:999px;border:1px solid var(--bg-3);background:var(--bg-2);color:var(--text-1);font:inherit;font-size:12.5px;cursor:pointer;box-shadow:0 6px 20px -8px rgba(0,0,0,.6)}
+.admin-fab:hover{border-color:var(--text-4)}
+.admin-mask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.admin-card{width:min(560px,calc(100% - 32px));max-height:80vh;overflow:auto;background:var(--bg-2);border:1px solid var(--bg-3);border-radius:14px;padding:20px 22px}
+.admin-card h3{margin:0 0 4px;font-size:16px}
+.admin-card .sub{color:var(--text-3);font-size:12px;margin-bottom:14px}
+.admin-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bg-3);font-size:13px}
+.admin-row:last-child{border-bottom:0}
+.admin-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-row .role{color:var(--text-3);font-size:11.5px}
+.admin-row .state{font-size:11.5px}
+.admin-row .state.off{color:#ff9b9b}
+.admin-form{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.admin-form input,.admin-form select{flex:1 1 120px;padding:8px 10px;border-radius:8px;border:1px solid var(--bg-3);background:var(--bg-1);color:var(--text-1);font:inherit;font-size:12.5px}
+.admin-form button,.admin-foot button{padding:8px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.admin-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.admin-err{min-height:16px;color:#ff9b9b;font-size:12px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -58,6 +76,23 @@
   </div>
 </div>
 <pre id="boot-error"></pre>
+
+<button class="admin-fab" id="adminBtn" hidden>成员管理</button>
+<div class="admin-mask" id="adminMask" hidden>
+  <div class="admin-card">
+    <h3>成员管理</h3>
+    <div class="sub">只有管理员能看；账号是本地账号，令牌 90 天有效</div>
+    <div id="adminList"></div>
+    <div class="admin-form">
+      <input id="adminName" placeholder="用户名">
+      <input id="adminPass" type="password" placeholder="初始密码（至少 6 位）">
+      <select id="adminRole"><option value="member">成员</option><option value="admin">管理员</option></select>
+      <button id="adminCreate">建账号</button>
+    </div>
+    <div class="admin-err" id="adminErr"></div>
+    <div class="admin-foot"><button id="adminClose">关闭</button></div>
+  </div>
+</div>
 
 <script>/* React 18 UMD（内联，零外部依赖） */
 /**
@@ -472,11 +507,83 @@ function showBootError(message) {
       if (!data || data.ok === false) { err.textContent = (data && data.error) || '登录失败'; return }
       localStorage.setItem('ts:token', data.token)
       if (data.user && data.user.name) localStorage.setItem('ts:name', data.user.name)
+      if (data.user && data.user.role === 'admin') adminBtn.hidden = false
       login.hidden = true
       app.hidden = false
       loadClient(boot)
     }).catch(function (error) { err.textContent = '登录失败：' + (error && error.message ? error.message : error) })
   }
+
+
+  // ---------- 成员管理（仅管理员可见） ----------
+  var adminBtn = document.getElementById('adminBtn')
+  var adminMask = document.getElementById('adminMask')
+  var adminList = document.getElementById('adminList')
+  var adminErr = document.getElementById('adminErr')
+  var isAdmin = false
+
+  function authHeaders() {
+    var token = ''
+    try { token = localStorage.getItem('ts:token') || '' } catch (e) { token = '' }
+    return token ? { 'content-type': 'application/json', 'x-team-space-token': token } : { 'content-type': 'application/json' }
+  }
+
+  function renderUsers(users) {
+    adminList.textContent = ''
+    users.forEach(function (user) {
+      var row = document.createElement('div'); row.className = 'admin-row'
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = user.name
+      var role = document.createElement('span'); role.className = 'role'; role.textContent = user.role === 'admin' ? '管理员' : '成员'
+      var state = document.createElement('span'); state.className = 'state' + (user.disabled ? ' off' : ''); state.textContent = user.disabled ? '已停用' : '正常'
+      var btn = document.createElement('button')
+      btn.textContent = user.disabled ? '启用' : '停用'
+      btn.style.cssText = 'padding:4px 10px;border-radius:6px;border:1px solid var(--bg-3);background:var(--bg-1);color:var(--text-2);font:inherit;font-size:11.5px;cursor:pointer'
+      btn.addEventListener('click', function () {
+        origFetch('/api/team-space/auth/users/disable', {
+          method: 'POST', headers: authHeaders(),
+          body: JSON.stringify({ id: user.id, disabled: !user.disabled })
+        }).then(function (r) { return r.json() }).then(function (data) {
+          if (data && data.ok === false) { adminErr.textContent = data.error || '操作失败'; return }
+          loadUsers()
+        }).catch(function (error) { adminErr.textContent = String(error && error.message || error) })
+      })
+      row.appendChild(nm); row.appendChild(role); row.appendChild(state); row.appendChild(btn)
+      adminList.appendChild(row)
+    })
+    if (!users.length) adminList.textContent = '还没有账号'
+  }
+
+  function loadUsers() {
+    adminErr.textContent = ''
+    origFetch('/api/team-space/auth/users', { headers: authHeaders() })
+      .then(function (r) { return r.json() })
+      .then(function (data) {
+        if (!data || data.ok === false) { adminErr.textContent = (data && data.error) || '读取失败'; return }
+        renderUsers(data.users || [])
+      }).catch(function (error) { adminErr.textContent = String(error && error.message || error) })
+  }
+
+  adminBtn.addEventListener('click', function () {
+    adminMask.hidden = false
+    loadUsers()
+  })
+  document.getElementById('adminClose').addEventListener('click', function () { adminMask.hidden = true })
+  document.getElementById('adminCreate').addEventListener('click', function () {
+    var name = document.getElementById('adminName').value.trim()
+    var password = document.getElementById('adminPass').value
+    var role = document.getElementById('adminRole').value
+    if (!name || password.length < 6) { adminErr.textContent = '用户名必填，密码至少 6 位'; return }
+    origFetch('/api/team-space/auth/users', {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ name: name, password: password, role: role })
+    }).then(function (r) { return r.json() }).then(function (data) {
+      if (!data || data.ok === false) { adminErr.textContent = (data && data.error) || '创建失败'; return }
+      document.getElementById('adminName').value = ''
+      document.getElementById('adminPass').value = ''
+      adminErr.textContent = '已创建：' + name
+      loadUsers()
+    }).catch(function (error) { adminErr.textContent = String(error && error.message || error) })
+  })
 
   document.getElementById('loginBtn').addEventListener('click', doLogin)
   document.getElementById('loginPass').addEventListener('keydown', function (event) { if (event.key === 'Enter') doLogin() })
@@ -490,7 +597,12 @@ function showBootError(message) {
     })()
   }).then(function (resp) { return resp.json().catch(function () { return null }) }).then(function (data) {
     if (data && data.auth === false) { loadClient(boot); return }
-    if (data && data.ok) { loadClient(boot); return }
+    if (data && data.ok) {
+      isAdmin = Boolean(data.user && data.user.role === 'admin')
+      if (isAdmin) adminBtn.hidden = false
+      loadClient(boot)
+      return
+    }
     showLogin()
   }).catch(function () { loadClient(boot) })
 })()
