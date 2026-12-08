@@ -35,6 +35,8 @@ const handlers = createHandlers({
   channel: String(process.env.TEAM_SPACE_CHANNEL ?? '').trim().toLowerCase() === 'test' ? 'test' : 'prod',
   // 版本管理：initialize / tools/list 会带上（默认 dev，发版时可传 TEAM_SPACE_VERSION）
   version: process.env.TEAM_SPACE_VERSION || 'dev',
+  // 服务开启认证时，stdio 版也要带令牌（内部回调 /api/team-space/* 过鉴权）
+  token: process.env.TEAM_SPACE_TOKEN || '',
 })
 
 function send(payload) {

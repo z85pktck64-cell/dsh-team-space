@@ -853,6 +853,10 @@ async function runChannelIsolation(base) {
     && /team_space_list_todos/.test(mcpSrc)
     && /team_space_add_todo/.test(mcpSrc))
   // 工具集版本：客户端可据此判断是否需要重新拉取 tools/list
+  // 认证开启后 MCP 处理器内部还要回调本机 API，回环请求必须带令牌，否则 tools/call 401
+  ok('MCP 处理器内部回环请求带令牌',
+    /authHeaders/.test(readFileSync(root + 'lib/mcp-tools.js', 'utf8'))
+    && /token: callerToken/.test(indexSrc))
   ok('MCP 工具集带版本元信息',
     /TOOLSET_VERSION = '1\.1\.0'/.test(mcpSrc)
     && /toolsetVersion: TOOLSET_VERSION/.test(mcpSrc))
