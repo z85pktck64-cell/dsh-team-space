@@ -42,6 +42,8 @@
 .login-err{min-height:18px;margin-top:10px;color:#ff9b9b;font-size:12.5px}
 
 
+.logout-fab{position:fixed;right:18px;top:14px;z-index:60;padding:6px 12px;border-radius:8px;border:1px solid var(--bg-3);background:var(--bg-2);color:var(--text-3);font:inherit;font-size:12px;cursor:pointer}
+.logout-fab:hover{color:var(--text-1);border-color:var(--text-4)}
 .admin-fab{position:fixed;right:18px;bottom:18px;z-index:60;padding:9px 16px;border-radius:999px;border:1px solid var(--bg-3);background:var(--bg-2);color:var(--text-1);font:inherit;font-size:12.5px;cursor:pointer;box-shadow:0 6px 20px -8px rgba(0,0,0,.6)}
 .admin-fab:hover{border-color:var(--text-4)}
 .admin-mask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:grid;place-items:center}
@@ -77,6 +79,7 @@
 </div>
 <pre id="boot-error"></pre>
 
+<button class="logout-fab" id="logoutBtn" hidden>退出登录</button>
 <button class="admin-fab" id="adminBtn" hidden>成员管理</button>
 <div class="admin-mask" id="adminMask" hidden>
   <div class="admin-card">
@@ -492,6 +495,7 @@ function showBootError(message) {
   function showLogin() {
     login.hidden = false
     app.hidden = true
+    document.getElementById('logoutBtn').hidden = true
   }
 
   function doLogin() {
@@ -510,6 +514,7 @@ function showBootError(message) {
       if (data.user && data.user.role === 'admin') adminBtn.hidden = false
       login.hidden = true
       app.hidden = false
+      document.getElementById('logoutBtn').hidden = false
       loadClient(boot)
     }).catch(function (error) { err.textContent = '登录失败：' + (error && error.message ? error.message : error) })
   }
@@ -585,6 +590,11 @@ function showBootError(message) {
     }).catch(function (error) { adminErr.textContent = String(error && error.message || error) })
   })
 
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    try { localStorage.removeItem('team-space:token') } catch (e) {}
+    location.reload()
+  })
+
   document.getElementById('loginBtn').addEventListener('click', doLogin)
   document.getElementById('loginPass').addEventListener('keydown', function (event) { if (event.key === 'Enter') doLogin() })
 
@@ -600,6 +610,7 @@ function showBootError(message) {
     if (data && data.ok) {
       isAdmin = Boolean(data.user && data.user.role === 'admin')
       if (isAdmin) adminBtn.hidden = false
+      document.getElementById('logoutBtn').hidden = false
       loadClient(boot)
       return
     }

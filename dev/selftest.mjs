@@ -840,6 +840,8 @@ async function runChannelIsolation(base) {
     !/'通道'/.test(clientSrc))
   ok('已连接时提供复制 Token 与复制 MCP',
     /复制 Token/.test(clientSrc) && /复制 MCP 配置/.test(clientSrc))
+  ok('网页版可退出登录',
+    /logoutBtn/.test(readFileSync(root + 'server/web/index.html', 'utf8')))
   ok('网页版有登录页与令牌注入',
     readFileSync(root + 'server/web/index.html', 'utf8').includes('loginBtn')
     && readFileSync(root + 'server/web/index.html', 'utf8').includes("localStorage.setItem('team-space:token'"))
