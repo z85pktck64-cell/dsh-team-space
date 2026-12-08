@@ -82,6 +82,9 @@ const CORS_HEADERS = {
   'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
   'access-control-allow-headers': 'content-type, x-team-space-version, x-team-space-channel, x-team-space-token, authorization',
   'access-control-max-age': '600',
+  // Chromium 的 Private Network Access：从非私网页面（DSH 的 http://app/）
+  // 访问私网 IP（192.168.x.x）时，预检必须显式允许，否则请求被拦成 Failed to fetch。
+  'access-control-allow-private-network': 'true',
 }
 
 /** 统一回 JSON：必须带 CORS 头，否则浏览器跨源读不到 401 这种错误响应。 */
@@ -191,6 +194,7 @@ const server = http.createServer(async (req, res) => {
           'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
           'access-control-allow-headers': 'content-type, x-team-space-version, x-team-space-channel, x-team-space-token, authorization',
           'access-control-max-age': '600',
+          'access-control-allow-private-network': 'true',
         })
         res.end()
         return
