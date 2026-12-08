@@ -214,7 +214,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (earlyPath === '/client.js') {
       try {
-        res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' })
+        res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' })
         res.end(readFileSync(new URL('../lib/client.js', import.meta.url)))
       } catch {
         res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
@@ -224,7 +224,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (earlyPath === '/' || earlyPath === '/app') {
       try {
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
         res.end(readFileSync(WEB_FILE))
       } catch {
         res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
