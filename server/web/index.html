@@ -366,6 +366,9 @@ function showBootError(message) {
 <script>
 (function () {
   'use strict'
+  // 插件用 document.body 上的 data-ds-dark-theme 判定亮/暗主题。
+  // 网页版没有 DSH 的主题属性，不设的话会判成 light，与我们的暗色变量混搭 → 文字看不清。
+  document.body.setAttribute('data-ds-dark-theme', '')
   var plugin = window.__tsPlugin
   if (!plugin || typeof plugin.apply !== 'function') {
     showBootError('插件未加载成功（window.__tsPlugin 缺失）')
