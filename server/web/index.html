@@ -506,7 +506,7 @@ function showBootError(message) {
     }).then(function (resp) { return resp.json() }).then(function (data) {
       if (!data || data.ok === false) { err.textContent = (data && data.error) || '登录失败'; return }
       localStorage.setItem('team-space:token', data.token)
-      if (data.user && data.user.name) localStorage.setItem('ts:name', data.user.name)
+      if (data.user && data.user.name) localStorage.setItem('team-space:name', data.user.name)
       if (data.user && data.user.role === 'admin') adminBtn.hidden = false
       login.hidden = true
       app.hidden = false
