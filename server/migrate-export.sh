@@ -36,7 +36,7 @@ tar -czf "$OUT" -C "$STAGE" .
 SIZE=$(du -h "$OUT" | awk '{print $1}')
 COUNT=$(ls "$STAGE/storages/team-space-dist" 2>/dev/null | wc -l | tr -d ' ')
 
-echo "✓ 已导出：$OUT（$SIZE）"
+echo "✓ 已导出：${OUT}（${SIZE}）"
 echo "  store：$STORE"
 echo "  技能包：${COUNT} 个"
 echo
