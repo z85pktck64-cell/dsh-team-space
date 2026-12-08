@@ -18,6 +18,7 @@ import http from 'node:http'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { apply } from '../lib/index.js'
+import { createAuth } from '../lib/auth.js'
 
 const args = process.argv.slice(2)
 const argOf = (name, fallback) => {
@@ -28,6 +29,9 @@ const argOf = (name, fallback) => {
 const port = Number(argOf('port', process.env.TEAM_SPACE_PORT ?? 8080))
 const dataDir = resolve(argOf('data', process.env.TEAM_SPACE_DATA ?? './data'))
 const token = String(process.env.TEAM_SPACE_TOKEN ?? '').trim()
+// 身份：TEAM_SPACE_AUTH=on 开启本地账号；默认关闭（内网无认证，保持原行为）
+const AUTH_MODE = String(process.env.TEAM_SPACE_AUTH ?? '').trim().toLowerCase()
+const auth = createAuth({ dataDir, enabled: ['on', '1', 'true', 'yes'].includes(AUTH_MODE) })
 
 // 网页版前端（可读可写）：单文件，直接由数据服务托管
 const WEB_FILE = new URL('./web/index.html', import.meta.url)
@@ -80,9 +84,104 @@ const json = (res, status, payload) => {
   res.end(JSON.stringify(payload))
 }
 
+const tokenOf = req => {
+  const header = String(req.headers.authorization ?? '')
+  if (header.toLowerCase().startsWith('bearer ')) return header.slice(7).trim()
+  return String(req.headers['x-team-space-token'] ?? '').trim()
+}
+
+const PUBLIC_PATHS = new Set(['/health', '/', '/app', '/client.js'])
+const isPublicPath = pathname =>
+  PUBLIC_PATHS.has(pathname)
+  || pathname.startsWith('/api/team-space/auth/')
+  || pathname === '/api/team-space/self-config'
+
+async function readJson(req, limit = 1_000_000) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    const chunks = []
+    req.on('data', chunk => {
+      size += chunk.length
+      if (size > limit) {
+        reject(new Error('请求体太大'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}) }
+      catch { reject(new Error('请求体不是合法 JSON')) }
+    })
+    req.on('error', reject)
+  })
+}
+
+/** /api/team-space/auth/* —— 登录、当前用户、令牌签发与吊销、成员管理。 */
+async function handleAuth(req, res, pathname) {
+  const method = String(req.method ?? 'GET').toUpperCase()
+  const mine = auth.verify(tokenOf(req))
+
+  if (pathname === '/api/team-space/auth/login' && method === 'POST') {
+    if (!auth.enabled) return json(res, 400, { ok: false, error: '服务未开启身份认证' })
+    const body = await readJson(req)
+    const result = auth.login(body.name, body.password)
+    return json(res, 200, { ok: true, ...result })
+  }
+  if (pathname === '/api/team-space/auth/me' && method === 'GET') {
+    if (!auth.enabled) return json(res, 200, { ok: true, auth: false })
+    if (!mine) return json(res, 401, { ok: false, code: 'UNAUTHORIZED', error: '未登录' })
+    return json(res, 200, { ok: true, auth: true, user: mine, tokens: auth.listTokens(mine.id) })
+  }
+  if (pathname === '/api/team-space/auth/token') {
+    if (!auth.enabled) return json(res, 400, { ok: false, error: '服务未开启身份认证' })
+    if (!mine) return json(res, 401, { ok: false, code: 'UNAUTHORIZED', error: '未登录' })
+    if (method === 'POST') {
+      const body = await readJson(req)
+      const issued = auth.issueToken(mine.id, String(body.label ?? '').slice(0, 60))
+      return json(res, 200, { ok: true, ...issued })
+    }
+    if (method === 'DELETE') {
+      const body = await readJson(req)
+      const revoked = auth.revokeToken(String(body.token ?? ''))
+      return json(res, 200, { ok: revoked })
+    }
+  }
+  if (pathname === '/api/team-space/auth/users') {
+    if (!auth.enabled) return json(res, 400, { ok: false, error: '服务未开启身份认证' })
+    if (!mine || mine.role !== 'admin') return json(res, 403, { ok: false, code: 'FORBIDDEN', error: '需要管理员' })
+    if (method === 'GET') return json(res, 200, { ok: true, users: auth.listUsers() })
+    if (method === 'POST') {
+      const body = await readJson(req)
+      const user = auth.createUser(body.name, body.password, body.role)
+      return json(res, 200, { ok: true, user })
+    }
+  }
+  if (pathname === '/api/team-space/auth/users/disable' && method === 'POST') {
+    if (!auth.enabled) return json(res, 400, { ok: false, error: '服务未开启身份认证' })
+    if (!mine || mine.role !== 'admin') return json(res, 403, { ok: false, code: 'FORBIDDEN', error: '需要管理员' })
+    const body = await readJson(req)
+    return json(res, 200, { ok: true, user: auth.disableUser(body.id, body.disabled !== false) })
+  }
+  return json(res, 404, { ok: false, error: `未知身份接口：${pathname}` })
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const { pathname: earlyPath } = new URL(req.url ?? '/', 'http://local')
+    // 身份：登录/令牌/成员管理走独立分支；其余非公开路径校验令牌
+    if (earlyPath.startsWith('/api/team-space/auth/')) {
+      await handleAuth(req, res, earlyPath)
+      return
+    }
+    if (auth.enabled && !isPublicPath(earlyPath)) {
+      const me = auth.verify(tokenOf(req))
+      if (!me) {
+        json(res, 401, { ok: false, code: 'UNAUTHORIZED', error: '缺少或无效的令牌（x-team-space-token / Authorization: Bearer）' })
+        return
+      }
+      req.authUser = me
+    }
     if (earlyPath === '/client.js') {
       try {
         res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' })
@@ -127,10 +226,18 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
+if (auth.enabled) {
+  const info = auth.bootstrap(String(process.env.TEAM_SPACE_ADMIN ?? '').trim())
+  if (info) {
+    console.log(`[team-space] 首次启动，已创建管理员：${info.name}`)
+    if (info.generated) console.log(`[team-space] 一次性口令：${info.password}（登录后请生成个人令牌）`)
+  }
+}
+
 server.listen(port, '0.0.0.0', () => {
   console.log(`[team-space] 数据服务已启动 http://0.0.0.0:${port}（${routes.length} 条路由）`)
   console.log(`[team-space] 数据目录：${dataDir}`)
-  console.log(`[team-space] 认证：${token ? '已开启 token' : '未开启（内网）'}`)
+  console.log(`[team-space] 认证：${auth.enabled ? '已开启（本地账号 + 每人令牌）' : token ? '全局 token' : '未开启（内网）'}`)
 })
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

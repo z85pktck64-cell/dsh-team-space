@@ -31,10 +31,32 @@
   html,body{margin:0;padding:0;height:100%;background:var(--bg-1);color:var(--text-1);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
   #app{height:100%}
   #boot-error{display:none;padding:24px;color:#ff9b9b;font-size:13px;white-space:pre-wrap}
+
+.login-wrap{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg-1)}
+.login-box{width:min(360px,calc(100% - 40px));background:var(--bg-2);border:1px solid var(--bg-3);border-radius:14px;padding:26px 24px}
+.login-box h2{margin:0 0 4px;font-size:20px}
+.login-box p{margin:0 0 18px;color:var(--text-3);font-size:12.5px}
+.login-box input{width:100%;box-sizing:border-box;margin-bottom:10px;padding:9px 12px;border-radius:8px;border:1px solid var(--bg-3);background:var(--bg-1);color:var(--text-1);font:inherit;font-size:13px}
+.login-box button{width:100%;padding:9px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.login-box button:hover{filter:brightness(1.08)}
+.login-err{min-height:18px;margin-top:10px;color:#ff9b9b;font-size:12.5px}
+
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="login" hidden>
+  <div class="login-wrap">
+    <div class="login-box">
+      <h2>团队空间</h2>
+      <p>登录后使用团队共享数据</p>
+      <input id="loginName" placeholder="用户名" autocomplete="username">
+      <input id="loginPass" type="password" placeholder="密码" autocomplete="current-password">
+      <button id="loginBtn">登录</button>
+      <div class="login-err" id="loginError"></div>
+    </div>
+  </div>
+</div>
 <pre id="boot-error"></pre>
 
 <script>/* React 18 UMD（内联，零外部依赖） */
@@ -362,52 +384,115 @@ function showBootError(message) {
   console.error('[team-space] ' + message)
 }
 </script>
-<script src="/client.js"></script>
 <script>
 (function () {
   'use strict'
-  // 插件用 document.body 上的 data-ds-dark-theme 判定亮/暗主题。
-  // 网页版没有 DSH 的主题属性，不设的话会判成 light，与我们的暗色变量混搭 → 文字看不清。
-  document.body.setAttribute('data-ds-dark-theme', '')
-  var plugin = window.__tsPlugin
-  if (!plugin || typeof plugin.apply !== 'function') {
-    showBootError('插件未加载成功（window.__tsPlugin 缺失）')
-    return
+  var origFetch = window.fetch.bind(window)
+  // 认证开启时，所有团队空间请求带上令牌（服务未开启时这段等于空操作）
+  window.fetch = function (input, init) {
+    var token = ''
+    try { token = localStorage.getItem('ts:token') || '' } catch (e) { token = '' }
+    var url = typeof input === 'string' ? input : (input && input.url) || ''
+    if (token && url.indexOf('/api/team-space') >= 0) {
+      var options = Object.assign({}, init || {})
+      var headers = Object.assign({}, (init && init.headers) || {})
+      headers['x-team-space-token'] = token
+      options.headers = headers
+      return origFetch(input, options)
+    }
+    return origFetch(input, init)
   }
 
-  var Main = null
-  var ctx = {
-    effect: function (fn) {
-      try { var dispose = fn(); return typeof dispose === 'function' ? dispose : function () {} }
-      catch (error) { showBootError('effect 失败：' + (error && error.message ? error.message : error)); return function () {} }
-    },
-    slots: {
-      inject: function (name, fn) {
-        try { fn() } catch (error) { showBootError('slot ' + name + ' 失败：' + (error && error.message ? error.message : error)) }
+  var app = document.getElementById('app')
+  var login = document.getElementById('login')
+  var err = document.getElementById('loginError')
+
+  function showBootError(message) {
+    var el = document.getElementById('boot-error')
+    el.style.display = 'block'
+    el.textContent += message + '\n'
+    console.error('[team-space] ' + message)
+  }
+
+  function boot() {
+    // 插件用 document.body 的 data-ds-dark-theme 判定亮/暗主题
+    document.body.setAttribute('data-ds-dark-theme', '')
+    var plugin = window.__tsPlugin
+    if (!plugin || typeof plugin.apply !== 'function') {
+      showBootError('插件未加载成功（window.__tsPlugin 缺失）')
+      return
+    }
+    var Main = null
+    var ctx = {
+      effect: function (fn) {
+        try { var dispose = fn(); return typeof dispose === 'function' ? dispose : function () {} }
+        catch (error) { showBootError('effect 失败：' + (error && error.message ? error.message : error)); return function () {} }
       },
-      register: function (definition, Component) {
-        if (definition && definition.name === 'main') Main = Component
-        return { dispose: function () {} }
-      }
-    },
-    // 网页版没有会话工作区：分享会话由「上传提要」表单承担
-    uiWorkspace: { startSession: function () {}, openSession: function () {} },
-    sessions: []
+      slots: {
+        inject: function (name, fn) {
+          try { fn() } catch (error) { showBootError('slot ' + name + ' 失败：' + (error && error.message ? error.message : error)) }
+        },
+        register: function (definition, Component) {
+          if (definition && definition.name === 'main') Main = Component
+          return { dispose: function () {} }
+        }
+      },
+      uiWorkspace: { startSession: function () {}, openSession: function () {} },
+      sessions: []
+    }
+    try { plugin.apply(ctx) } catch (error) { showBootError('插件 apply 失败：' + (error && error.message ? error.message : error)) }
+    if (!Main) { showBootError('面板组件未注册（main slot 缺失）'); return }
+    var props = { openSession: function () {}, startSession: function () {}, sessions: [] }
+    ReactDOM.createRoot(app).render(React.createElement(Main, props))
   }
 
-  try {
-    plugin.apply(ctx)
-  } catch (error) {
-    showBootError('插件 apply 失败：' + (error && error.message ? error.message : error))
+  function loadClient(next) {
+    var script = document.createElement('script')
+    script.src = '/client.js'
+    script.onload = next
+    script.onerror = function () { showBootError('client.js 加载失败') }
+    document.body.appendChild(script)
   }
 
-  if (!Main) {
-    showBootError('面板组件未注册（main slot 缺失）')
-    return
+  function showLogin() {
+    login.hidden = false
+    app.hidden = true
   }
 
-  var props = { openSession: function () {}, startSession: function () {}, sessions: [] }
-  ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(Main, props))
+  function doLogin() {
+    var name = document.getElementById('loginName').value.trim()
+    var password = document.getElementById('loginPass').value
+    if (!name || !password) { err.textContent = '请输入用户名和密码'; return }
+    err.textContent = ''
+    origFetch('/api/team-space/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: name, password: password })
+    }).then(function (resp) { return resp.json() }).then(function (data) {
+      if (!data || data.ok === false) { err.textContent = (data && data.error) || '登录失败'; return }
+      localStorage.setItem('ts:token', data.token)
+      if (data.user && data.user.name) localStorage.setItem('ts:name', data.user.name)
+      login.hidden = true
+      app.hidden = false
+      loadClient(boot)
+    }).catch(function (error) { err.textContent = '登录失败：' + (error && error.message ? error.message : error) })
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', doLogin)
+  document.getElementById('loginPass').addEventListener('keydown', function (event) { if (event.key === 'Enter') doLogin() })
+
+  // 先问服务开没开认证：auth:false = 不校验，直接进
+  origFetch('/api/team-space/auth/me', {
+    headers: (function () {
+      var token = ''
+      try { token = localStorage.getItem('ts:token') || '' } catch (e) { token = '' }
+      return token ? { 'x-team-space-token': token } : {}
+    })()
+  }).then(function (resp) { return resp.json().catch(function () { return null }) }).then(function (data) {
+    if (data && data.auth === false) { loadClient(boot); return }
+    if (data && data.ok) { loadClient(boot); return }
+    showLogin()
+  }).catch(function () { loadClient(boot) })
 })()
 </script>
 </body>

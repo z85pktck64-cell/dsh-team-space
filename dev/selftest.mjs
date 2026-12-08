@@ -817,6 +817,17 @@ async function runChannelIsolation(base) {
 
   // 其它 agent 也能上传会话，但必须遵守同一份规范：提要不是全文、只带最新文件路径
   // 数据服务：独立进程复用 apply()，不依赖 DSH
+  // 身份：本地账号 + 每人令牌（服务端 + 网页版登录）
+  ok('本地账号与令牌存储（lib/auth.js）',
+    readFileSync(root + 'lib/auth.js', 'utf8').includes('createAuth')
+    && readFileSync(root + 'lib/auth.js', 'utf8').includes('scryptSync')
+    && readFileSync(root + 'lib/auth.js', 'utf8').includes('sha256'))
+  ok('数据服务可开启身份认证（TEAM_SPACE_AUTH）',
+    readFileSync(root + 'server/standalone.mjs', 'utf8').includes('TEAM_SPACE_AUTH')
+    && readFileSync(root + 'server/standalone.mjs', 'utf8').includes('/api/team-space/auth/login'))
+  ok('网页版有登录页与令牌注入',
+    readFileSync(root + 'server/web/index.html', 'utf8').includes('loginBtn')
+    && readFileSync(root + 'server/web/index.html', 'utf8').includes("localStorage.setItem('ts:token'"))
   ok('独立数据服务（server/standalone.mjs）',
     readFileSync(root + 'server/standalone.mjs', 'utf8').includes('apply(ctx)')
     && /TEAM_SPACE_NO_LAN/.test(indexSrc)
