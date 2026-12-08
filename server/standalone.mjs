@@ -171,6 +171,18 @@ const server = http.createServer(async (req, res) => {
     const { pathname: earlyPath } = new URL(req.url ?? '/', 'http://local')
     // 身份：登录/令牌/成员管理走独立分支；其余非公开路径校验令牌
     if (earlyPath.startsWith('/api/team-space/auth/')) {
+      // 登录接口同样会被浏览器跨源预检：不处理 OPTIONS 会返回 404，
+      // 浏览器直接拒绝发登录请求（插件表现就是「加入不上去」）。
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
+          'access-control-allow-headers': 'content-type, x-team-space-version, x-team-space-channel, x-team-space-token, authorization',
+          'access-control-max-age': '600',
+        })
+        res.end()
+        return
+      }
       await handleAuth(req, res, earlyPath)
       return
     }
