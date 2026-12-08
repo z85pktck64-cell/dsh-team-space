@@ -28,6 +28,40 @@ node server/standalone.mjs --port 8080 --data /var/lib/team-space
 x-team-space-token: <token>
 ```
 
+## 2.1 身份认证（可选）
+
+默认关闭（内网）。开启方式：
+
+```sh
+TEAM_SPACE_AUTH=on node server/standalone.mjs --port 8080 --data /var/lib/team-space
+# 首次启动可指定管理员：TEAM_SPACE_ADMIN=name:password
+```
+
+| 接口 | 方法 | 说明 |
+|---|---|---|
+| `/api/team-space/auth/login` | POST | `{name, password}` → `{token, expiresAt, user}` |
+| `/api/team-space/auth/me` | GET | 当前用户 + 自己的令牌列表 |
+| `/api/team-space/auth/token` | POST | 签发个人令牌（给 agent 用，`{label}`） |
+| `/api/team-space/auth/token` | DELETE | 吊销令牌 `{token}` |
+| `/api/team-space/auth/users` | GET/POST | 成员列表 / 新建（仅 admin） |
+| `/api/team-space/auth/users/disable` | POST | 停用/启用（仅 admin） |
+
+请求带令牌的方式（二选一）：
+
+```
+x-team-space-token: ts_xxx
+Authorization: Bearer ts_xxx
+```
+
+| 规则 | 说明 |
+|---|---|
+| 公开路径 | `/health`、`/`、`/app`、`/client.js`、`/api/team-space/auth/*`、`self-config` |
+| 令牌有效期 | 90 天，可吊销 |
+| 存储 | 数据目录 `storages/users.json`，随备份迁移 |
+| 密码 | scrypt 哈希，不存明文 |
+
+---
+
 ## 3. 通用约定
 
 | 项 | 说明 |
