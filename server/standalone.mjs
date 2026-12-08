@@ -174,7 +174,9 @@ const server = http.createServer(async (req, res) => {
       await handleAuth(req, res, earlyPath)
       return
     }
-    if (auth.enabled && !isPublicPath(earlyPath)) {
+    // OPTIONS 是浏览器 CORS 预检，规范上不带凭据；拦掉它会让跨源请求直接失败
+    // （插件在 http://app/ 里访问服务器，就是这个场景，表现是「连不上」）。
+    if (auth.enabled && req.method !== 'OPTIONS' && !isPublicPath(earlyPath)) {
       const me = auth.verify(tokenOf(req))
       if (!me) {
         json(res, 401, { ok: false, code: 'UNAUTHORIZED', error: '缺少或无效的令牌（x-team-space-token / Authorization: Bearer）' })

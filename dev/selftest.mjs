@@ -822,6 +822,9 @@ async function runChannelIsolation(base) {
     readFileSync(root + 'lib/auth.js', 'utf8').includes('createAuth')
     && readFileSync(root + 'lib/auth.js', 'utf8').includes('scryptSync')
     && readFileSync(root + 'lib/auth.js', 'utf8').includes('sha256'))
+  // 认证中间件不能拦 OPTIONS：浏览器跨源预检不带凭据，拦掉就表现为「连不上」
+  ok('认证开启时 OPTIONS 预检仍放行',
+    /req\.method !== 'OPTIONS'/.test(readFileSync(root + 'server/standalone.mjs', 'utf8')))
   ok('数据服务可开启身份认证（TEAM_SPACE_AUTH）',
     readFileSync(root + 'server/standalone.mjs', 'utf8').includes('TEAM_SPACE_AUTH')
     && readFileSync(root + 'server/standalone.mjs', 'utf8').includes('/api/team-space/auth/login'))
