@@ -426,7 +426,7 @@ function showBootError(message) {
   // 认证开启时，所有团队空间请求带上令牌（服务未开启时这段等于空操作）
   window.fetch = function (input, init) {
     var token = ''
-    try { token = localStorage.getItem('ts:token') || '' } catch (e) { token = '' }
+    try { token = localStorage.getItem('team-space:token') || '' } catch (e) { token = '' }
     var url = typeof input === 'string' ? input : (input && input.url) || ''
     if (token && url.indexOf('/api/team-space') >= 0) {
       var options = Object.assign({}, init || {})
@@ -505,7 +505,7 @@ function showBootError(message) {
       body: JSON.stringify({ name: name, password: password })
     }).then(function (resp) { return resp.json() }).then(function (data) {
       if (!data || data.ok === false) { err.textContent = (data && data.error) || '登录失败'; return }
-      localStorage.setItem('ts:token', data.token)
+      localStorage.setItem('team-space:token', data.token)
       if (data.user && data.user.name) localStorage.setItem('ts:name', data.user.name)
       if (data.user && data.user.role === 'admin') adminBtn.hidden = false
       login.hidden = true
@@ -524,7 +524,7 @@ function showBootError(message) {
 
   function authHeaders() {
     var token = ''
-    try { token = localStorage.getItem('ts:token') || '' } catch (e) { token = '' }
+    try { token = localStorage.getItem('team-space:token') || '' } catch (e) { token = '' }
     return token ? { 'content-type': 'application/json', 'x-team-space-token': token } : { 'content-type': 'application/json' }
   }
 
@@ -592,7 +592,7 @@ function showBootError(message) {
   origFetch('/api/team-space/auth/me', {
     headers: (function () {
       var token = ''
-      try { token = localStorage.getItem('ts:token') || '' } catch (e) { token = '' }
+      try { token = localStorage.getItem('team-space:token') || '' } catch (e) { token = '' }
       return token ? { 'x-team-space-token': token } : {}
     })()
   }).then(function (resp) { return resp.json().catch(function () { return null }) }).then(function (data) {

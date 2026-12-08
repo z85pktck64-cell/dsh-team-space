@@ -825,9 +825,18 @@ async function runChannelIsolation(base) {
   ok('数据服务可开启身份认证（TEAM_SPACE_AUTH）',
     readFileSync(root + 'server/standalone.mjs', 'utf8').includes('TEAM_SPACE_AUTH')
     && readFileSync(root + 'server/standalone.mjs', 'utf8').includes('/api/team-space/auth/login'))
+  // 加入流程改成独立弹窗：地址/账号/密码一次填完；浮窗里不再有通道切换
+  ok('加入团队空间是独立弹窗（地址 + 账号 + 密码）',
+    /renderJoinModal/.test(clientSrc)
+    && /className: 'ts-modal'/.test(clientSrc)
+    && /加入团队空间/.test(clientSrc))
+  ok('连接浮窗不再显示通道切换',
+    !/'通道'/.test(clientSrc))
+  ok('已连接时提供复制 Token 与复制 MCP',
+    /复制 Token/.test(clientSrc) && /复制 MCP 配置/.test(clientSrc))
   ok('网页版有登录页与令牌注入',
     readFileSync(root + 'server/web/index.html', 'utf8').includes('loginBtn')
-    && readFileSync(root + 'server/web/index.html', 'utf8').includes("localStorage.setItem('ts:token'"))
+    && readFileSync(root + 'server/web/index.html', 'utf8').includes("localStorage.setItem('team-space:token'"))
   ok('独立数据服务（server/standalone.mjs）',
     readFileSync(root + 'server/standalone.mjs', 'utf8').includes('apply(ctx)')
     && /TEAM_SPACE_NO_LAN/.test(indexSrc)
