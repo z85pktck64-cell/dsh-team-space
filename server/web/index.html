@@ -27,6 +27,10 @@
     --dsw-alias-state-warn-primary:#FF9636;
     --dsw-menu-backdrop-filter:blur(10px);
     --dsw-specific-sidebar-fill:#1a1d24;
+    /* 插件样式里的 --ts-* 只在 .ts-root 内定义；管理弹窗在它外面，这里补一套同值兜底 */
+    --ts-bg:#14161b;--ts-card:#1a1d24;--ts-card-2:#20242d;
+    --ts-line:#EBF0F51A;--ts-line-2:#EBF0F533;
+    --ts-muted:#EBF0F599;--ts-text:#EBF0F5;--ts-accent:#4C8DFF;
   }
   html,body{margin:0;padding:0;height:100%;background:var(--bg-1);color:var(--text-1);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
   #app{height:100%}
@@ -58,7 +62,7 @@
 .admin-row .state.off{color:#ff9b9b}
 .admin-form{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
 .admin-form input,.admin-form select{flex:1 1 120px;padding:8px 10px;border-radius:8px;border:1px solid var(--bg-3);background:var(--bg-1);color:var(--text-1);font:inherit;font-size:12.5px}
-.admin-form button,.admin-foot button{padding:8px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.admin-form button{flex:0 0 auto}
 .admin-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .admin-err{min-height:16px;color:#ff9b9b;font-size:12px;margin-top:6px}
 </style>
@@ -89,11 +93,13 @@
     <div class="admin-form">
       <input id="adminName" placeholder="用户名">
       <input id="adminPass" type="password" placeholder="初始密码（至少 6 位）">
+    </div>
+    <div class="admin-form">
       <select id="adminRole"><option value="member">成员</option><option value="admin">管理员</option></select>
-      <button id="adminCreate">建账号</button>
+      <button class="ts-btn" data-primary="true" id="adminCreate">建账号</button>
     </div>
     <div class="admin-err" id="adminErr"></div>
-    <div class="admin-foot"><button id="adminClose">关闭</button></div>
+    <div class="admin-foot"><button class="ts-btn" id="adminClose">关闭</button></div>
   </div>
 </div>
 
