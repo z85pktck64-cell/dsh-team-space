@@ -107,6 +107,8 @@ const isPublicPath = pathname =>
   PUBLIC_PATHS.has(pathname)
   || pathname.startsWith('/api/team-space/auth/')
   || pathname === '/api/team-space/self-config'
+  // 下载插件包/技能包必须匿名可用：新成员还没登录，正是靠这个包装上插件
+  || pathname === '/api/team-space/download'
 
 async function readJson(req, limit = 1_000_000) {
   return new Promise((resolve, reject) => {
