@@ -51,6 +51,7 @@
 .admin-fab{position:fixed;right:18px;bottom:18px;z-index:60;padding:9px 16px;border-radius:999px;border:1px solid var(--bg-3);background:var(--bg-2);color:var(--text-1);font:inherit;font-size:12.5px;cursor:pointer;box-shadow:0 6px 20px -8px rgba(0,0,0,.6)}
 .admin-fab:hover{border-color:var(--text-4)}
 .admin-mask{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.admin-mask[hidden]{display:none}
 .admin-card{width:min(560px,calc(100% - 32px));max-height:80vh;overflow:auto;background:var(--bg-2);border:1px solid var(--bg-3);border-radius:14px;padding:20px 22px}
 .admin-card h3{margin:0 0 4px;font-size:16px}
 .admin-card .sub{color:var(--text-3);font-size:12px;margin-bottom:14px}
@@ -84,7 +85,7 @@
 <pre id="boot-error"></pre>
 
 <button class="logout-fab" id="logoutBtn" hidden>退出登录</button>
-<button class="admin-fab" id="adminBtn" hidden>成员管理</button>
+<button class="admin-fab" id="adminBtn" style="display:none">成员管理</button>
 <div class="admin-mask" id="adminMask" hidden>
   <div class="admin-card">
     <h3>成员管理</h3>
@@ -517,7 +518,7 @@ function showBootError(message) {
       if (!data || data.ok === false) { err.textContent = (data && data.error) || '登录失败'; return }
       localStorage.setItem('team-space:token', data.token)
       if (data.user && data.user.name) localStorage.setItem('team-space:name', data.user.name)
-      if (data.user && data.user.role === 'admin') adminBtn.hidden = false
+      if (data.user && data.user.role === 'admin') adminBtn.style.display = ''
       login.hidden = true
       app.hidden = false
       document.getElementById('logoutBtn').hidden = false
@@ -615,7 +616,7 @@ function showBootError(message) {
     if (data && data.auth === false) { loadClient(boot); return }
     if (data && data.ok) {
       isAdmin = Boolean(data.user && data.user.role === 'admin')
-      if (isAdmin) adminBtn.hidden = false
+      adminBtn.style.display = isAdmin ? '' : 'none'
       document.getElementById('logoutBtn').hidden = false
       loadClient(boot)
       return
